@@ -1,121 +1,79 @@
 import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
 import './App.css'
+import Races from './components/Races'
+import Standings from './components/Standings'
+import Posts from './components/Posts'
+import AuthForm from './components/AuthForm'
+
+// Années disponibles : de l'année en cours jusqu'à 1950
+const currentYear = new Date().getFullYear()
+const years = Array.from({ length: currentYear - 1949 }, (_, i) => currentYear - i)
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [tab, setTab] = useState('races')
+  const [year, setYear] = useState(currentYear)
+  const [auth, setAuth] = useState(() => {
+    const saved = localStorage.getItem('auth')
+    return saved ? JSON.parse(saved) : null
+  })
+
+  function handleLogin(data) {
+    setAuth(data)
+    localStorage.setItem('auth', JSON.stringify(data))
+    setTab('posts')
+  }
+
+  function handleLogout() {
+    setAuth(null)
+    localStorage.removeItem('auth')
+    setTab('races')
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="app">
+      <header>
+        <h1>F1 Community Hub</h1>
+        <nav>
+          <button className={tab === 'races' ? 'active' : ''} onClick={() => setTab('races')}>
+            Calendrier
+          </button>
+          <button className={tab === 'standings' ? 'active' : ''} onClick={() => setTab('standings')}>
+            Classement
+          </button>
+          <button className={tab === 'posts' ? 'active' : ''} onClick={() => setTab('posts')}>
+            Réactions
+          </button>
 
-      <div className="ticks"></div>
+          {(tab === 'races' || tab === 'standings') && (
+            <select value={year} onChange={(e) => setYear(Number(e.target.value))}>
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  Saison {y}
+                </option>
+              ))}
+            </select>
+          )}
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+          {auth ? (
+            <>
+              <span className="muted">Connecté : {auth.username}</span>
+              <button onClick={handleLogout}>Déconnexion</button>
+            </>
+          ) : (
+            <button className={tab === 'auth' ? 'active' : ''} onClick={() => setTab('auth')}>
+              Connexion
+            </button>
+          )}
+        </nav>
+      </header>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      <main>
+        {tab === 'races' && <Races key={year} year={year} />}
+        {tab === 'standings' && <Standings key={year} year={year} />}
+        {tab === 'posts' && <Posts auth={auth} />}
+        {tab === 'auth' && <AuthForm onLogin={handleLogin} />}
+      </main>
+    </div>
   )
 }
 

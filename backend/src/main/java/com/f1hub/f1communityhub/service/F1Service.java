@@ -12,23 +12,34 @@ public class F1Service {
     private final RestTemplate restTemplate;
 
     private static final String BASE_URL = "https://api.jolpi.ca/ergast/f1";
-    private static final String SEASON = "2026";
 
-    @Cacheable(value = "races", key = "'current-season'")
-    public String getCurrentSeasonRaces() {
-        String url = BASE_URL + "/" + SEASON + "/races";
-        return restTemplate.getForObject(url, String.class);
+    // limit=100 : évite que les anciennes saisons (beaucoup de pilotes) soient tronquées
+    private static final String LIMIT = "?limit=100";
+
+    @Cacheable(value = "races", key = "#season")
+    public String getSeasonRaces(String season) {
+        checkSeason(season);
+        return restTemplate.getForObject(BASE_URL + "/" + season + "/races" + LIMIT, String.class);
     }
 
-    @Cacheable(value = "raceResults", key = "#round")
-    public String getRaceResults(int round) {
-        String url = BASE_URL + "/" + SEASON + "/" + round + "/results";
-        return restTemplate.getForObject(url, String.class);
+    @Cacheable(value = "raceResults", key = "#season + '-' + #round")
+    public String getRaceResults(String season, int round) {
+        checkSeason(season);
+        return restTemplate.getForObject(
+                BASE_URL + "/" + season + "/" + round + "/results" + LIMIT, String.class);
     }
 
-    @Cacheable(value = "driverStandings", key = "'current-standings'")
-    public String getDriverStandings() {
-        String url = BASE_URL + "/" + SEASON + "/driverstandings";
-        return restTemplate.getForObject(url, String.class);
+    @Cacheable(value = "driverStandings", key = "#season")
+    public String getDriverStandings(String season) {
+        checkSeason(season);
+        return restTemplate.getForObject(
+                BASE_URL + "/" + season + "/driverstandings" + LIMIT, String.class);
+    }
+
+    // Seules les années à 4 chiffres sont acceptées : empêche d'injecter autre chose dans l'URL appelée
+    private void checkSeason(String season) {
+        if (season == null || !season.matches("\\d{4}")) {
+            throw new IllegalArgumentException("Saison invalide : utilise une année à 4 chiffres");
+        }
     }
 }
